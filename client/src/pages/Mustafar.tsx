@@ -8,7 +8,8 @@ type AnimationState =
   | 'idle' 
   | 'ready' 
   | 'run' 
-  | 'jump' 
+  | 'jump'
+  | 'fall' 
   | 'attack_high' 
   | 'attack_low' 
   | 'block_high' 
@@ -127,11 +128,26 @@ const Character = ({
       transition: { y: { repeat: Infinity, duration: 0.3 } }
     },
     jump: { 
-      y: -50, 
+      y: -150, // Increased height for more drama
       rotate: 0,
       armRot: -135,
       saberRot: -45,
-      torsoRot: 0
+      torsoRot: 0,
+      transition: { 
+        y: { type: "tween", ease: "circOut", duration: 0.6 }, // Gravity arc
+        default: { type: "spring", stiffness: 100, damping: 10 }
+      }
+    },
+    fall: { // New state for gravity
+      y: 50,
+      rotate: 0,
+      armRot: -45,
+      saberRot: -45,
+      torsoRot: 0,
+      transition: { 
+        y: { type: "tween", ease: "circIn", duration: 0.5 }, // Accelerate down
+        default: { type: "spring", stiffness: 100, damping: 10 }
+      }
     },
     land: {
       y: 10,
@@ -362,8 +378,10 @@ export default function MustafarScene() {
   const [clashes, setClashes] = useState<{id: number, x: number, y: number}[]>([]);
   const [dialogue, setDialogue] = useState<{text: string, character: string} | null>(null);
   
-  // Camera Pan
-  const [viewBox, setViewBox] = useState("0 0 1200 800");
+  // Camera Pan - Using MotionValue for smooth interpolation
+  const [viewBoxX, setViewBoxX] = useState(0);
+  const [viewBoxY, setViewBoxY] = useState(0);
+  const [zoom, setZoom] = useState(1);
 
   // Helper to trigger a clash effect
   const triggerClash = (x: number, y: number) => {
@@ -377,6 +395,9 @@ export default function MustafarScene() {
     
     const script = async () => {
       // --- SCENE 1: THE CONFRONTATION ---
+      setViewBoxX(200); // Center initially
+      setZoom(0.9);
+      
       setDialogue({ character: 'Anakin', text: "You turned her against me!" });
       setAni(p => ({ ...p, state: 'talking', pos: { ...p.pos, x: 450 } }));
       await wait(2500);
@@ -399,22 +420,26 @@ export default function MustafarScene() {
       setDialogue(null);
       setObi(p => ({ ...p, state: 'ready' }));
       setAni(p => ({ ...p, state: 'ready' }));
+      
+      // Camera Zooms in for combat
+      setZoom(1.2);
+      setViewBoxX(300);
       await wait(500);
 
       // --- SCENE 2: INTENSE COMBAT ---
       // Ani Attacks High, Obi Blocks High
       setAni(p => ({ ...p, state: 'attack_high', pos: { ...p.pos, x: 580 } }));
       setObi(p => ({ ...p, state: 'block_high', pos: { ...p.pos, x: 620 } }));
-      await wait(150);
+      await wait(200); // Hold for impact
       triggerClash(600, 320);
-      await wait(300);
+      await wait(200);
 
       // Reset & Strike Low
       setAni(p => ({ ...p, state: 'attack_low', pos: { ...p.pos, x: 600 } }));
       setObi(p => ({ ...p, state: 'block_low', pos: { ...p.pos, x: 640 } }));
-      await wait(150);
+      await wait(200);
       triggerClash(620, 420);
-      await wait(300);
+      await wait(200);
 
       // Push apart
       setAni(p => ({ ...p, state: 'idle', pos: { ...p.pos, x: 550 } }));
@@ -429,7 +454,9 @@ export default function MustafarScene() {
       await wait(400);
 
       // --- SCENE 3: MOVEMENT TO HIGH GROUND ---
-      // Camera pans slightly right
+      // Camera pans right
+      setZoom(0.8);
+      setViewBoxX(400);
       
       setDialogue({ character: 'Obi-Wan', text: "I have failed you, Anakin. I have failed you." });
       setObi(p => ({ ...p, state: 'talking', pos: { ...p.pos, x: 750 } })); // Backing up
@@ -458,8 +485,17 @@ export default function MustafarScene() {
       setDialogue(null);
 
       // THE JUMP TO HIGH GROUND
-      setObi(p => ({ ...p, state: 'jump', pos: { ...p.pos, x: 900, y: 250 } })); // Big jump up
-      await wait(800);
+      setViewBoxX(600); // Follow Obi Wan
+      setViewBoxY(-100); // Look up
+      
+      // Jump Up
+      setObi(p => ({ ...p, state: 'jump', pos: { ...p.pos, x: 900, y: 200 } })); 
+      await wait(600);
+      
+      // Fall/Land
+      setObi(p => ({ ...p, state: 'fall', pos: { ...p.pos, x: 950, y: 250 } }));
+      await wait(500);
+      
       setObi(p => ({ ...p, state: 'land', pos: { ...p.pos, x: 950, y: 250 } }));
       await wait(200);
       setObi(p => ({ ...p, state: 'ready', pos: { ...p.pos, facing: -1 } })); // Turn to face Ani
@@ -487,7 +523,8 @@ export default function MustafarScene() {
 
       // --- SCENE 5: THE TRAGEDY ---
       // Anakin Jumps
-      setAni(p => ({ ...p, state: 'flip', pos: { ...p.pos, x: 900, y: 100 } })); 
+      setViewBoxY(-200); // Camera follows jump
+      setAni(p => ({ ...p, state: 'flip', pos: { ...p.pos, x: 900, y: 0 } })); 
       await wait(600);
 
       // Mid-air Slice
@@ -496,6 +533,7 @@ export default function MustafarScene() {
       await wait(100);
 
       // The Fall
+      setViewBoxY(100); // Camera follows fall
       setAni(p => ({ ...p, state: 'defeated', pos: { ...p.pos, x: 850, y: 450 } })); // Slide down bank
       setObi(p => ({ ...p, state: 'ready' }));
       await wait(1000);
@@ -554,7 +592,14 @@ export default function MustafarScene() {
       </AnimatePresence>
 
       {/* Main Scene SVG */}
-      <svg className="w-full h-full max-w-[1920px]" viewBox={viewBox} preserveAspectRatio="xMidYMid slice">
+      <motion.svg 
+        className="w-full h-full max-w-[1920px]" 
+        animate={{ 
+          viewBox: `${viewBoxX} ${viewBoxY} ${1200 * zoom} ${800 * zoom}` 
+        }}
+        transition={{ type: "spring", stiffness: 50, damping: 20 }}
+        preserveAspectRatio="xMidYMid slice"
+      >
         
         {/* Background */}
         <defs>
@@ -595,7 +640,7 @@ export default function MustafarScene() {
           <ClashFlash key={c.id} x={c.x} y={c.y} />
         ))}
 
-      </svg>
+      </motion.svg>
 
       {/* Overlay FX */}
       <LavaRiver />

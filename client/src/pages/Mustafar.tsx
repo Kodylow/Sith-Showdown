@@ -1,75 +1,79 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, useAnimation, AnimatePresence } from "framer-motion";
-import { Link } from "wouter";
 
-// --- SVG ASSETS & COMPONENTS ---
+// --- TYPES & ASSETS ---
+
+type CharacterType = 'obi' | 'ani';
+type AnimationState = 
+  | 'idle' 
+  | 'ready' 
+  | 'run' 
+  | 'jump' 
+  | 'attack_high' 
+  | 'attack_low' 
+  | 'block_high' 
+  | 'block_low' 
+  | 'spin' 
+  | 'force_push'
+  | 'flip'
+  | 'land'
+  | 'defeated'
+  | 'talking';
+
+interface Position {
+  x: number;
+  y: number;
+  facing: 1 | -1; // 1 = right, -1 = left
+}
+
+// --- SCENE COMPONENTS ---
 
 const LavaRiver = () => {
   return (
-    <div className="absolute bottom-0 left-0 w-full h-[40vh] z-0 overflow-hidden pointer-events-none">
+    <div className="absolute bottom-0 left-0 w-full h-[45vh] z-0 overflow-hidden pointer-events-none">
       {/* Background Glow */}
-      <div className="absolute inset-0 bg-gradient-to-t from-lava-dark via-lava to-transparent opacity-80" />
+      <div className="absolute inset-0 bg-gradient-to-t from-lava-dark via-lava to-transparent opacity-90" />
       
       {/* Flowing Lava Layers */}
       <motion.div 
-        className="absolute bottom-[-50px] left-[-50%] w-[200%] h-full opacity-70"
-        animate={{ x: ["-10%", "0%"] }}
-        transition={{ repeat: Infinity, duration: 20, ease: "linear" }}
+        className="absolute bottom-[-50px] left-[-50%] w-[200%] h-full opacity-80"
+        animate={{ x: ["-5%", "0%"] }}
+        transition={{ repeat: Infinity, duration: 8, ease: "linear" }}
       >
-         <svg viewBox="0 0 1200 300" className="w-full h-full fill-lava-light mix-blend-screen filter blur-sm">
-           <path d="M0,200 C150,150 300,250 450,200 C600,150 750,250 900,200 C1050,150 1200,250 1350,200 L1350,300 L0,300 Z" />
+         <svg viewBox="0 0 1200 300" className="w-full h-full fill-lava-light mix-blend-screen filter blur-[2px]">
+           <path d="M0,200 Q300,150 600,200 T1200,200 V300 H0 Z" />
          </svg>
       </motion.div>
 
       <motion.div 
-        className="absolute bottom-[-20px] left-[-20%] w-[200%] h-full opacity-60"
-        animate={{ x: ["0%", "-10%"] }}
-        transition={{ repeat: Infinity, duration: 15, ease: "linear" }}
+        className="absolute bottom-[-20px] left-[-20%] w-[200%] h-full opacity-70"
+        animate={{ x: ["0%", "-5%"] }}
+        transition={{ repeat: Infinity, duration: 12, ease: "linear" }}
       >
          <svg viewBox="0 0 1200 300" className="w-full h-full fill-lava mix-blend-overlay">
-           <path d="M0,220 C200,280 400,180 600,220 C800,260 1000,180 1200,220 L1200,300 L0,300 Z" />
+           <path d="M0,220 Q400,260 800,220 T1600,220 V300 H0 Z" />
          </svg>
       </motion.div>
-      
-      {/* Floating Debris */}
-      {[...Array(5)].map((_, i) => (
-        <motion.div
-          key={i}
-          className="absolute w-16 h-8 bg-black/80 rounded-full blur-[1px]"
-          initial={{ x: -100, y: 250 + Math.random() * 50, rotate: 0 }}
-          animate={{ 
-            x: "120vw", 
-            rotate: 360,
-            y: [250 + Math.random() * 50, 240 + Math.random() * 50, 250 + Math.random() * 50]
-          }}
-          transition={{ 
-            duration: 10 + Math.random() * 10, 
-            repeat: Infinity, 
-            delay: Math.random() * 10,
-            ease: "linear"
-          }}
-        />
-      ))}
     </div>
   );
 };
 
 const Sparks = () => {
   return (
-    <div className="absolute inset-0 pointer-events-none z-20">
-      {[...Array(30)].map((_, i) => (
+    <div className="absolute inset-0 pointer-events-none z-20 overflow-hidden">
+      {[...Array(40)].map((_, i) => (
         <motion.div
           key={i}
           className="absolute w-1 h-1 bg-orange-200 rounded-full glow-lava mix-blend-screen"
-          initial={{ opacity: 0, y: "100vh", x: Math.random() * 100 + "%" }}
+          initial={{ opacity: 0, y: "120%", x: Math.random() * 100 + "%" }}
           animate={{ 
             opacity: [0, 1, 0], 
-            y: "0vh", 
-            x: (Math.random() * 100) + (Math.random() > 0.5 ? 20 : -20) + "%",
-            scale: [0.5, 1.5, 0]
+            y: "-20%", 
+            x: (Math.random() * 100) + (Math.random() > 0.5 ? 30 : -30) + "%",
+            scale: [0.5, 2, 0]
           }}
           transition={{ 
-            duration: 2 + Math.random() * 4, 
+            duration: 3 + Math.random() * 5, 
             repeat: Infinity, 
             delay: Math.random() * 5,
             ease: "easeOut"
@@ -80,201 +84,456 @@ const Sparks = () => {
   );
 };
 
-const Character = ({ type, state, position }: { type: 'obi' | 'ani', state: string, position: {x: number, y: number} }) => {
+// --- CHARACTER RIG ---
+
+const Character = ({ 
+  type, 
+  state, 
+  position,
+  isSpeaking 
+}: { 
+  type: CharacterType; 
+  state: AnimationState; 
+  position: Position;
+  isSpeaking: boolean;
+}) => {
   const color = type === 'obi' ? 'var(--color-saber-blue)' : 'var(--color-saber-red)';
   const glowClass = type === 'obi' ? 'glow-blue' : 'glow-red';
   
-  // Refined Silhouette Paths
-  // Robes are flowing trapezoids
-  
+  // Physics-based spring config for fluid motion
+  const springConfig = { type: "spring" as const, stiffness: 120, damping: 15 };
+  const rapidConfig = { type: "spring" as const, stiffness: 300, damping: 20 };
+
+  // Procedural Animation Variants
+  const variants = {
+    idle: { 
+      y: 0, rotate: 0,
+      armRot: type === 'obi' ? -30 : -45, 
+      saberRot: type === 'obi' ? -80 : -60,
+      torsoRot: 0
+    },
+    ready: { 
+      y: 5, rotate: 0,
+      armRot: type === 'obi' ? -45 : -90, 
+      saberRot: type === 'obi' ? -45 : -10, // Obi-wan famous two-finger pose vs Anakin aggressive
+      torsoRot: type === 'obi' ? 5 : -5
+    },
+    run: { 
+      y: [0, -5, 0], 
+      rotate: position.facing * 10,
+      armRot: -90,
+      saberRot: -180, // Blade behind back
+      torsoRot: position.facing * 10,
+      transition: { y: { repeat: Infinity, duration: 0.3 } }
+    },
+    jump: { 
+      y: -50, 
+      rotate: 0,
+      armRot: -135,
+      saberRot: -45,
+      torsoRot: 0
+    },
+    land: {
+      y: 10,
+      rotate: 0,
+      armRot: -45,
+      saberRot: -45,
+      torsoRot: 10
+    },
+    attack_high: { 
+      y: 10, 
+      rotate: position.facing * 15, // Lean into strike
+      armRot: 45, // Swing down
+      saberRot: 90,
+      torsoRot: position.facing * 20
+    },
+    attack_low: { 
+      y: 20, 
+      rotate: position.facing * 25,
+      armRot: 100,
+      saberRot: 120,
+      torsoRot: position.facing * 30
+    },
+    block_high: { 
+      y: 5, 
+      rotate: -5 * position.facing, // Lean back
+      armRot: -100, 
+      saberRot: -45, // Horizontal block above head
+      torsoRot: -10 * position.facing
+    },
+    block_low: { 
+      y: 10, 
+      rotate: -10 * position.facing,
+      armRot: 45,
+      saberRot: 135, // Vertical block low
+      torsoRot: -15 * position.facing
+    },
+    spin: { 
+      rotate: 360,
+      y: -20,
+      armRot: 0,
+      saberRot: 90, // Blade out
+      torsoRot: 0
+    },
+    flip: {
+      rotate: -360 * position.facing,
+      y: -150,
+      armRot: -180,
+      saberRot: 0,
+      torsoRot: 0
+    },
+    talking: {
+      y: [0, 1, 0],
+      rotate: 0,
+      armRot: type === 'obi' ? -40 : -50,
+      saberRot: type === 'obi' ? -85 : -70,
+      torsoRot: 0,
+      transition: { repeat: Infinity, duration: 2 }
+    },
+    defeated: {
+      y: 40,
+      rotate: 90,
+      armRot: 160,
+      saberRot: 160,
+      torsoRot: 0,
+      opacity: 1
+    },
+    force_push: {
+      y: 0,
+      rotate: 0,
+      armRot: -90, // Arm straight out
+      saberRot: -90, // Blade pointed back
+      torsoRot: 10 * position.facing
+    }
+  };
+
+  const currentVariant = variants[state] || variants.idle;
+
   return (
     <motion.g
-      animate={state}
-      variants={{
-        idle: { x: position.x, y: position.y },
-        clash: { x: position.x + (type === 'obi' ? 30 : -30), y: position.y },
-        jump: { x: position.x + (type === 'ani' ? 100 : 0), y: position.y - 250, rotate: type === 'ani' ? -360 : 0 },
-        land: { x: position.x, y: position.y },
-        defeated: { x: position.x, y: position.y + 60, rotate: 80, opacity: 0.8 },
-        highGround: { x: position.x, y: position.y - 120 }
+      initial={false}
+      animate={{ 
+        x: position.x, 
+        y: position.y,
       }}
-      transition={{ type: "spring", stiffness: 60, damping: 15 }}
+      transition={springConfig}
     >
-      {/* Legs / Robe Bottom */}
-      <path 
-        d="M-20,0 L20,0 L15,-50 L-15,-50 Z" 
-        fill="#050505" 
-      />
-      
-      {/* Torso / Tunic */}
-      <path 
-        d="M-15,-50 L15,-50 L20,-90 L-20,-90 Z" 
-        fill="#050505" 
-      />
-
-      {/* Head */}
-      <circle cx="0" cy="-95" r="10" fill="#050505" />
-      
-      {/* Flowing Cape/Outer Robe */}
-      <motion.path
-        d="M-15,-90 Q-40,-60 -25,0"
-        stroke="#050505"
-        strokeWidth="8"
-        fill="none"
-        strokeLinecap="round"
-        animate={{ d: ["M-15,-90 Q-45,-60 -30,0", "M-15,-90 Q-35,-60 -20,0"] }}
-        transition={{ repeat: Infinity, repeatType: "mirror", duration: 1.5 + Math.random() }}
-      />
-
-      {/* Arms & Lightsaber */}
-      <motion.g
-        animate={state}
-        variants={{
-          idle: { rotate: type === 'obi' ? -45 : 45, x: type === 'obi' ? 10 : -10, y: -70 },
-          clash: { rotate: type === 'obi' ? 20 : -20, x: type === 'obi' ? 30 : -30, y: -75 },
-          jump: { rotate: 180, y: -80 },
-          defeated: { rotate: 120, opacity: 0 }
-        }}
-        transition={{ type: "spring", stiffness: 200, damping: 10 }}
+      {/* Character Container - Flipping handling */}
+      <motion.g 
+         animate={{ scaleX: position.facing }}
+         transition={{ duration: 0.2 }}
       >
-        {/* Arm */}
-        <rect x="-3" y="-5" width="6" height="20" fill="#050505" rx="3" />
-        
-        {/* Hilt */}
-        <rect x="-2" y="-15" width="4" height="15" fill="#555" /> 
-        
-        {/* Blade */}
-        <motion.rect 
-          x="-3" y="-135" width="6" height="120" 
-          fill={color} 
-          className={glowClass}
-          rx="3"
-          initial={{ scaleY: 0 }}
-          animate={{ scaleY: 1 }}
-          transition={{ duration: 0.3 }}
-        />
+        {/* Local Transformations based on state */}
+        <motion.g
+          animate={{ 
+            y: currentVariant.y,
+            rotate: currentVariant.rotate,
+            opacity: state === 'defeated' ? 1 : 1
+          }}
+          transition={state === 'attack_high' ? rapidConfig : springConfig}
+        >
+          {/* CAPE / ROBES (Simulated cloth) */}
+          <motion.path
+            d="M-15,-80 Q-45,-40 -30,10 L-10,10"
+            stroke={type === 'obi' ? "#1a1510" : "#050505"}
+            strokeWidth="12"
+            fill="none"
+            strokeLinecap="round"
+            animate={{ 
+              d: state === 'run' || state === 'jump' 
+                ? ["M-15,-80 Q-55,-50 -45,10 L-20,10", "M-15,-80 Q-35,-50 -25,10 L-5,10"] 
+                : "M-15,-80 Q-40,-40 -30,10 L-10,10"
+            }}
+            transition={{ repeat: Infinity, repeatType: "mirror", duration: 0.5 }}
+          />
+
+          {/* LEGS */}
+          <motion.g>
+             {state === 'defeated' ? (
+               // Severed legs look
+               <path d="M-10,-10 L10,-10 L10,-40 L-10,-40 Z" fill="#111" />
+             ) : (
+               <>
+                <path d="M-15,0 L-5,0 L-5,-45 L-15,-45 Z" fill="#0a0a0a" /> {/* Back leg */}
+                <path d="M5,0 L15,0 L15,-45 L5,-45 Z" fill="#111" />   {/* Front leg */}
+               </>
+             )}
+          </motion.g>
+
+          {/* TORSO */}
+          <motion.path 
+            d="M-15,-45 L15,-45 L20,-90 L-20,-90 Z" 
+            fill={type === 'obi' ? "#3d342b" : "#080808"} // Obi uses brown robes
+            animate={{ rotate: currentVariant.torsoRot || 0 }}
+          />
+
+          {/* HEAD */}
+          <motion.circle 
+            cx="0" cy="-95" r="11" 
+            fill={type === 'obi' ? "#ffdbac" : "#ffdbac"} 
+          />
+          {/* Hair */}
+          <motion.path
+            d={type === 'obi' 
+              ? "M-12,-95 Q0,-115 12,-95 Q12,-85 8,-85 L-8,-85 Q-12,-85 -12,-95" // Obi beardy look
+              : "M-12,-95 Q0,-112 12,-95 Q14,-85 10,-80 L-8,-85" // Anakin longer hair
+            }
+            fill={type === 'obi' ? "#6b4e3d" : "#2a1d15"}
+          />
+
+          {/* ARMS & SABER SYSTEM */}
+          <motion.g
+            initial={{ x: 0, y: -80 }}
+            animate={{ 
+              rotate: currentVariant.armRot,
+              x: type === 'obi' ? 5 : -5 
+            }}
+            transition={rapidConfig}
+          >
+            {/* Arm Segment */}
+            <rect x="-4" y="-5" width="8" height="25" fill={type === 'obi' ? "#3d342b" : "#080808"} rx="4" />
+            
+            {/* Forearm/Hand & Hilt Container */}
+            <motion.g
+               y="20"
+               animate={{ rotate: currentVariant.saberRot }}
+               transition={rapidConfig}
+            >
+               {/* Hilt */}
+               <rect x="-3" y="0" width="6" height="18" fill="#888" /> 
+               
+               {/* BLADE */}
+               <motion.rect 
+                  x="-4" y="-120" width="8" height="120" 
+                  fill={color} 
+                  className={`${glowClass} ${state === 'defeated' ? 'opacity-0' : 'opacity-100'}`}
+                  rx="4"
+               />
+            </motion.g>
+          </motion.g>
+        </motion.g>
       </motion.g>
     </motion.g>
   );
 };
 
-const ClashEffect = ({ x, y, active }: { x: number, y: number, active: boolean }) => {
+// --- FX COMPONENTS ---
+
+const ClashFlash = ({ x, y }: { x: number, y: number }) => (
+  <motion.g
+    initial={{ opacity: 1, scale: 0.5 }}
+    animate={{ opacity: 0, scale: 2.5, rotate: Math.random() * 180 }}
+    transition={{ duration: 0.2 }}
+    className="pointer-events-none mix-blend-screen"
+  >
+    <circle cx={x} cy={y} r="30" fill="white" className="blur-lg" />
+    <path d={`M${x-50},${y} L${x+50},${y} M${x},${y-50} L${x},${y+50}`} stroke="white" strokeWidth="4" />
+  </motion.g>
+);
+
+const DialogueBox = ({ text, character }: { text: string, character: string }) => {
   return (
-    <AnimatePresence>
-      {active && (
-        <motion.g
-          initial={{ opacity: 0, scale: 0.5 }}
-          animate={{ opacity: 1, scale: 2 }}
-          exit={{ opacity: 0, scale: 0 }}
-          className="pointer-events-none mix-blend-screen"
-        >
-          <circle cx={x} cy={y} r="40" fill="white" className="blur-xl opacity-50" />
-          <circle cx={x} cy={y} r="15" fill="#fff" />
-          {/* Starburst */}
-          {[0, 45, 90, 135].map(angle => (
-            <motion.line 
-              key={angle}
-              x1={x-60} y1={y} x2={x+60} y2={y} 
-              stroke="white" 
-              strokeWidth="4" 
-              animate={{ rotate: angle + 180, opacity: [1, 0] }}
-              transition={{ duration: 0.2 }}
-            />
-          ))}
-        </motion.g>
-      )}
-    </AnimatePresence>
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -10 }}
+      className={`absolute top-[15%] ${character === 'Obi-Wan' ? 'right-[10%] items-end' : 'left-[10%] items-start'} flex flex-col max-w-[400px] z-50`}
+    >
+      <span className={`text-xs font-bold uppercase tracking-widest mb-1 ${character === 'Obi-Wan' ? 'text-blue-300' : 'text-red-400'}`}>
+        {character}
+      </span>
+      <p className={`font-cinzel text-xl md:text-2xl text-white leading-tight drop-shadow-lg ${character === 'Obi-Wan' ? 'text-right' : 'text-left'}`}>
+        "{text}"
+      </p>
+    </motion.div>
   );
 };
 
-const DialogueOverlay = ({ text, active }: { text: string, active: boolean }) => {
-  return (
-    <AnimatePresence>
-      {active && (
-        <motion.div
-          initial={{ opacity: 0, y: 20, scale: 0.95 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -20, scale: 0.95 }}
-          transition={{ duration: 0.5 }}
-          className="absolute top-32 left-0 right-0 flex justify-center z-50 pointer-events-none"
-        >
-          <div className="relative">
-             <h2 className="font-cinzel text-2xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-b from-white to-gray-400 tracking-[0.2em] uppercase drop-shadow-[0_0_15px_rgba(255,100,0,0.5)] text-center px-8 py-4">
-               {text}
-             </h2>
-             {/* Subtitle Glow */}
-             <div className="absolute -inset-4 bg-black/40 blur-xl -z-10 rounded-full" />
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
-};
+// --- MAIN SCENE ORCHESTRATOR ---
 
 export default function MustafarScene() {
-  const [scenePhase, setScenePhase] = useState(0); // 0: Intro, 1: Clash, 2: High Ground Speech, 3: Jump, 4: Tragedy
-  const [aniState, setAniState] = useState('idle');
-  const [obiState, setObiState] = useState('idle');
-  const [clashActive, setClashActive] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [obi, setObi] = useState<{pos: Position, state: AnimationState, speaking: boolean}>({ 
+    pos: { x: 800, y: 400, facing: -1 }, state: 'idle', speaking: false 
+  });
+  const [ani, setAni] = useState<{pos: Position, state: AnimationState, speaking: boolean}>({ 
+    pos: { x: 400, y: 400, facing: 1 }, state: 'idle', speaking: false 
+  });
+  const [clashes, setClashes] = useState<{id: number, x: number, y: number}[]>([]);
+  const [dialogue, setDialogue] = useState<{text: string, character: string} | null>(null);
   
-  useEffect(() => {
-    const timeline = async () => {
-      // PHASE 0: Intro (Dramatic Pause)
-      await new Promise(r => setTimeout(r, 1500));
-      
-      // PHASE 1: The Duel (Intense Clashing)
-      setScenePhase(1);
-      for (let i = 0; i < 4; i++) {
-        // Strike
-        setObiState('clash');
-        setAniState('clash');
-        setClashActive(true);
-        await new Promise(r => setTimeout(r, 150));
-        
-        // Recoil
-        setClashActive(false);
-        setObiState('idle');
-        setAniState('idle');
-        await new Promise(r => setTimeout(r, 400));
-      }
+  // Camera Pan
+  const [viewBox, setViewBox] = useState("0 0 1200 800");
 
-      // PHASE 2: The High Ground (Obi Wan Ascends)
-      setScenePhase(2);
-      setObiState('highGround'); 
-      setAniState('idle');
-      await new Promise(r => setTimeout(r, 3500)); // Dialogue time
+  // Helper to trigger a clash effect
+  const triggerClash = (x: number, y: number) => {
+    const id = Date.now();
+    setClashes(prev => [...prev, { id, x, y }]);
+    setTimeout(() => setClashes(prev => prev.filter(c => c.id !== id)), 300);
+  };
+
+  useEffect(() => {
+    let timer: NodeJS.Timeout;
+    
+    const script = async () => {
+      // --- SCENE 1: THE CONFRONTATION ---
+      setDialogue({ character: 'Anakin', text: "You turned her against me!" });
+      setAni(p => ({ ...p, state: 'talking', pos: { ...p.pos, x: 450 } }));
+      await wait(2500);
       
-      // PHASE 3: The Jump (Anakin's Hubris)
-      setScenePhase(3);
-      setAniState('jump'); 
+      setDialogue({ character: 'Obi-Wan', text: "You have done that yourself!" });
+      setAni(p => ({ ...p, state: 'idle' }));
+      setObi(p => ({ ...p, state: 'talking' }));
+      await wait(2500);
       
-      // Mid-air intersection
-      await new Promise(r => setTimeout(r, 800));
-      setClashActive(true); // The slice
-      await new Promise(r => setTimeout(r, 100));
-      setClashActive(false);
+      setDialogue({ character: 'Anakin', text: "You will not take her from me!" });
+      setObi(p => ({ ...p, state: 'ready' }));
+      setAni(p => ({ ...p, state: 'talking', pos: { ...p.pos, x: 480 } })); // Step forward
+      await wait(2500);
       
-      // PHASE 4: The Fall
-      setScenePhase(4);
-      setAniState('defeated');
-      await new Promise(r => setTimeout(r, 2000));
+      setDialogue({ character: 'Obi-Wan', text: "Your anger and your lust for power have already done that." });
+      setAni(p => ({ ...p, state: 'ready' }));
+      setObi(p => ({ ...p, state: 'talking' }));
+      await wait(3000);
+
+      setDialogue(null);
+      setObi(p => ({ ...p, state: 'ready' }));
+      setAni(p => ({ ...p, state: 'ready' }));
+      await wait(500);
+
+      // --- SCENE 2: INTENSE COMBAT ---
+      // Ani Attacks High, Obi Blocks High
+      setAni(p => ({ ...p, state: 'attack_high', pos: { ...p.pos, x: 580 } }));
+      setObi(p => ({ ...p, state: 'block_high', pos: { ...p.pos, x: 620 } }));
+      await wait(150);
+      triggerClash(600, 320);
+      await wait(300);
+
+      // Reset & Strike Low
+      setAni(p => ({ ...p, state: 'attack_low', pos: { ...p.pos, x: 600 } }));
+      setObi(p => ({ ...p, state: 'block_low', pos: { ...p.pos, x: 640 } }));
+      await wait(150);
+      triggerClash(620, 420);
+      await wait(300);
+
+      // Push apart
+      setAni(p => ({ ...p, state: 'idle', pos: { ...p.pos, x: 550 } }));
+      setObi(p => ({ ...p, state: 'idle', pos: { ...p.pos, x: 690 } }));
+      await wait(500);
+
+      // The Spin Attack
+      setAni(p => ({ ...p, state: 'spin', pos: { ...p.pos, x: 600 } }));
+      setObi(p => ({ ...p, state: 'block_high' }));
+      await wait(400);
+      triggerClash(620, 350);
+      await wait(400);
+
+      // --- SCENE 3: MOVEMENT TO HIGH GROUND ---
+      // Camera pans slightly right
+      
+      setDialogue({ character: 'Obi-Wan', text: "I have failed you, Anakin. I have failed you." });
+      setObi(p => ({ ...p, state: 'talking', pos: { ...p.pos, x: 750 } })); // Backing up
+      setAni(p => ({ ...p, state: 'idle', pos: { ...p.pos, x: 600 } })); // Stalking
+      await wait(3000);
+
+      setDialogue({ character: 'Anakin', text: "I should have known the Jedi were plotting to take over!" });
+      setObi(p => ({ ...p, state: 'ready' }));
+      setAni(p => ({ ...p, state: 'talking', pos: { ...p.pos, x: 650 } }));
+      await wait(3000);
+      
+      setDialogue({ character: 'Obi-Wan', text: "Anakin, Chancellor Palpatine is evil!" });
+      setAni(p => ({ ...p, state: 'ready' }));
+      setObi(p => ({ ...p, state: 'talking' }));
+      await wait(2500);
+      
+      setDialogue({ character: 'Anakin', text: "From my point of view, the Jedi are evil!" });
+      setObi(p => ({ ...p, state: 'ready' }));
+      setAni(p => ({ ...p, state: 'talking' }));
+      await wait(2500);
+
+      setDialogue({ character: 'Obi-Wan', text: "Well then you are lost!" });
+      setObi(p => ({ ...p, state: 'talking' }));
+      await wait(2000);
+      
+      setDialogue(null);
+
+      // THE JUMP TO HIGH GROUND
+      setObi(p => ({ ...p, state: 'jump', pos: { ...p.pos, x: 900, y: 250 } })); // Big jump up
+      await wait(800);
+      setObi(p => ({ ...p, state: 'land', pos: { ...p.pos, x: 950, y: 250 } }));
+      await wait(200);
+      setObi(p => ({ ...p, state: 'ready', pos: { ...p.pos, facing: -1 } })); // Turn to face Ani
+
+      // Ani moves to bank
+      setAni(p => ({ ...p, state: 'run', pos: { ...p.pos, x: 750 } }));
+      await wait(800);
+      setAni(p => ({ ...p, state: 'idle', pos: { ...p.pos, x: 750 } }));
+
+      // --- SCENE 4: THE HIGH GROUND MOMENT ---
+      setDialogue({ character: 'Obi-Wan', text: "It's over Anakin! I have the high ground!" });
+      setObi(p => ({ ...p, state: 'talking' }));
+      await wait(3000);
+
+      setDialogue({ character: 'Anakin', text: "You underestimate my power!" });
+      setObi(p => ({ ...p, state: 'ready' }));
+      setAni(p => ({ ...p, state: 'talking' }));
+      await wait(2500);
+
+      setDialogue({ character: 'Obi-Wan', text: "Don't try it." });
+      setAni(p => ({ ...p, state: 'ready' })); // Crouch
+      setObi(p => ({ ...p, state: 'talking' }));
+      await wait(1500);
+      setDialogue(null);
+
+      // --- SCENE 5: THE TRAGEDY ---
+      // Anakin Jumps
+      setAni(p => ({ ...p, state: 'flip', pos: { ...p.pos, x: 900, y: 100 } })); 
+      await wait(600);
+
+      // Mid-air Slice
+      triggerClash(880, 200);
+      setObi(p => ({ ...p, state: 'attack_low' })); // The slice
+      await wait(100);
+
+      // The Fall
+      setAni(p => ({ ...p, state: 'defeated', pos: { ...p.pos, x: 850, y: 450 } })); // Slide down bank
+      setObi(p => ({ ...p, state: 'ready' }));
+      await wait(1000);
+
+      // --- SCENE 6: THE AFTERMATH ---
+      setDialogue({ character: 'Obi-Wan', text: "You were the chosen one!" });
+      setObi(p => ({ ...p, state: 'talking' }));
+      await wait(2500);
+      
+      setDialogue({ character: 'Obi-Wan', text: "It was said that you would destroy the Sith, not join them!" });
+      await wait(3500);
+
+      setDialogue({ character: 'Obi-Wan', text: "Bring balance to the force... not leave it in darkness!" });
+      await wait(3500);
+
+      setDialogue({ character: 'Anakin', text: "I HATE YOU!" });
+      setObi(p => ({ ...p, state: 'idle' }));
+      await wait(2000);
+
+      setDialogue({ character: 'Obi-Wan', text: "You were my brother, Anakin. I loved you." });
+      await wait(4000);
+      
+      setDialogue(null);
+      // Obi walks away
+      setObi(p => ({ ...p, state: 'run', pos: { ...p.pos, x: 1200, facing: 1 } }));
     };
 
-    timeline();
+    script();
+    return () => clearTimeout(timer);
   }, []);
 
-  const getDialogue = () => {
-    if (scenePhase === 2) return "It's over Anakin! I have the high ground!";
-    if (scenePhase === 3) return "You underestimate my power!";
-    if (scenePhase === 4) return "You were the chosen one!";
-    return "";
-  };
+  const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
   return (
     <div className="w-full h-screen bg-background relative overflow-hidden flex items-center justify-center select-none font-cinzel">
-      {/* Cinematic Letterbox Bars */}
-      <div className="absolute top-0 left-0 w-full h-[10vh] bg-black z-50 border-b border-white/5" />
-      <div className="absolute bottom-0 left-0 w-full h-[10vh] bg-black z-50 flex items-center justify-center border-t border-white/5">
+      {/* Cinematic Letterbox */}
+      <div className="absolute top-0 left-0 w-full h-[12vh] bg-black z-50 border-b border-white/5" />
+      <div className="absolute bottom-0 left-0 w-full h-[12vh] bg-black z-50 flex items-center justify-center border-t border-white/5">
          <button 
             onClick={() => window.location.reload()} 
             className="text-white/30 hover:text-white text-sm uppercase tracking-[0.3em] transition-all duration-500 hover:scale-110"
@@ -283,73 +542,68 @@ export default function MustafarScene() {
          </button>
       </div>
 
-      <DialogueOverlay text={getDialogue()} active={!!getDialogue()} />
+      {/* Dialogue UI */}
+      <AnimatePresence mode="wait">
+        {dialogue && (
+          <DialogueBox 
+            key={dialogue.text} 
+            text={dialogue.text} 
+            character={dialogue.character} 
+          />
+        )}
+      </AnimatePresence>
 
-      {/* Main Scene SVG Container */}
-      <svg className="w-full h-full max-w-[1920px]" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice">
+      {/* Main Scene SVG */}
+      <svg className="w-full h-full max-w-[1920px]" viewBox={viewBox} preserveAspectRatio="xMidYMid slice">
         
-        {/* Background: Smoky Sky & Volcanoes */}
+        {/* Background */}
         <defs>
           <linearGradient id="skyGradient" x1="0" x2="0" y1="0" y2="1">
             <stop offset="0%" stopColor="#1a0500" />
-            <stop offset="50%" stopColor="#4a0f00" />
+            <stop offset="40%" stopColor="#3d0c02" />
             <stop offset="100%" stopColor="#ff4d00" />
           </linearGradient>
-          
-          <radialGradient id="sunGlow" cx="0.5" cy="0.8" r="0.5">
-             <stop offset="0%" stopColor="#ffaa00" stopOpacity="0.4" />
-             <stop offset="100%" stopColor="#ff0000" stopOpacity="0" />
-          </radialGradient>
-
           <filter id="heatMap">
-            <feTurbulence type="turbulence" baseFrequency="0.01" numOctaves="3" seed="2">
-                <animate attributeName="baseFrequency" dur="10s" values="0.01; 0.005; 0.01" repeatCount="indefinite" />
+            <feTurbulence type="turbulence" baseFrequency="0.015" numOctaves="3" seed="2">
+                <animate attributeName="baseFrequency" dur="6s" values="0.015; 0.01; 0.015" repeatCount="indefinite" />
             </feTurbulence>
-            <feDisplacementMap in="SourceGraphic" scale="20" />
+            <feDisplacementMap in="SourceGraphic" scale="15" />
           </filter>
         </defs>
         
-        {/* Sky & Glow */}
-        <rect width="1200" height="800" fill="url(#skyGradient)" />
-        <circle cx="600" cy="800" r="500" fill="url(#sunGlow)" />
+        <rect width="100%" height="100%" fill="url(#skyGradient)" />
 
-        {/* Distant Volcanoes (Parallax layers could go here but keeping it SVG simple) */}
-        <path d="M100,600 L300,200 L500,600 Z" fill="#0a0200" opacity="0.8" />
-        <path d="M700,600 L950,250 L1150,600 Z" fill="#0f0400" opacity="0.8" />
-
-        {/* Foreground Terrain (The High Ground) */}
-        <motion.path 
-          d="M-100,800 L-100,500 L350,450 L500,550 L1300,550 L1300,800 Z" 
-          fill="#050100"
-        />
-        
-        {/* The actual High Ground Platform (Obi's spot) */}
-        {/* A jagged rock formation rising from the lava */}
-        <motion.path
-          d="M750,550 L850,350 L1050,350 L1150,550 Z"
-          fill="#030000"
-        />
+        {/* Environment Geometry */}
+        <g>
+          {/* Distant Mountains */}
+          <path d="M0,600 L200,300 L400,600 Z" fill="#0a0200" opacity="0.6" />
+          <path d="M800,600 L1000,200 L1200,600 Z" fill="#0f0400" opacity="0.6" />
+          
+          {/* Lava Bank (Low Ground) */}
+          <path d="M-100,800 L-100,500 L800,480 L850,800 Z" fill="#080100" />
+          
+          {/* The High Ground (Slope) */}
+          <path d="M800,800 L800,500 L900,350 L1100,350 L1250,450 L1250,800 Z" fill="#050100" />
+        </g>
 
         {/* Characters */}
-        {/* Obi-Wan starts on the right (High ground area) */}
-        <Character type="obi" state={obiState} position={{ x: 900, y: 350 }} />
-        
-        {/* Anakin starts on the left (Low ground) */}
-        <Character type="ani" state={aniState} position={{ x: 400, y: 500 }} />
+        <Character type="obi" state={obi.state} position={obi.pos} isSpeaking={obi.speaking} />
+        <Character type="ani" state={ani.state} position={ani.pos} isSpeaking={ani.speaking} />
 
-        {/* Clash Flash */}
-        {/* Position needs to be dynamic based on where they meet, roughly middle */}
-        <ClashEffect x={650} y={400} active={clashActive} />
+        {/* VFX */}
+        {clashes.map(c => (
+          <ClashFlash key={c.id} x={c.x} y={c.y} />
+        ))}
 
       </svg>
 
-      {/* Overlay Elements */}
+      {/* Overlay FX */}
       <LavaRiver />
       <Sparks />
       
-      {/* Vignette & Heat Haze Overlay */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,rgba(0,0,0,0.6)_100%)] pointer-events-none z-10" />
-      <div className="absolute inset-0 backdrop-blur-[1px] opacity-20 pointer-events-none mix-blend-overlay bg-orange-900/20 z-20" />
+      {/* Film Grain & Heat Haze */}
+      <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 mix-blend-overlay pointer-events-none" />
+      <div className="absolute inset-0 bg-orange-900/10 mix-blend-overlay pointer-events-none backdrop-blur-[0.5px]" />
     </div>
   );
 }

@@ -19,6 +19,7 @@ type AnimationState =
   | 'flip'
   | 'land'
   | 'defeated'
+  | 'crawl'
   | 'talking';
 
 interface Position {
@@ -91,12 +92,14 @@ const Character = ({
   type, 
   state, 
   position,
-  isSpeaking 
+  isSpeaking,
+  isBurned = false
 }: { 
   type: CharacterType; 
   state: AnimationState; 
   position: Position;
   isSpeaking: boolean;
+  isBurned?: boolean;
 }) => {
   const color = type === 'obi' ? 'var(--color-saber-blue)' : 'var(--color-saber-red)';
   const glowClass = type === 'obi' ? 'glow-blue' : 'glow-red';
@@ -214,6 +217,14 @@ const Character = ({
       torsoRot: 0,
       opacity: 1
     },
+    crawl: {
+      y: [40, 35, 40],
+      rotate: 85,
+      armRot: [130, 170, 130], // Dragging motion
+      saberRot: 180, // No saber visible really
+      torsoRot: 10,
+      transition: { repeat: Infinity, duration: 1.5, ease: "easeInOut" }
+    },
     force_push: {
       y: 0,
       rotate: 0,
@@ -232,7 +243,7 @@ const Character = ({
         x: position.x, 
         y: position.y,
       }}
-      transition={springConfig}
+      transition={state === 'crawl' ? { duration: 2, ease: "linear" } : springConfig}
     >
       {/* Character Container - Flipping handling */}
       <motion.g 
@@ -258,14 +269,15 @@ const Character = ({
             animate={{ 
               d: state === 'run' || state === 'jump' 
                 ? ["M-15,-80 Q-55,-50 -45,10 L-20,10", "M-15,-80 Q-35,-50 -25,10 L-5,10"] 
-                : "M-15,-80 Q-40,-40 -30,10 L-10,10"
+                : "M-15,-80 Q-40,-40 -30,10 L-10,10",
+              opacity: isBurned ? 0.5 : 1 // Burnt robes
             }}
             transition={{ repeat: Infinity, repeatType: "mirror", duration: 0.5 }}
           />
 
           {/* LEGS */}
           <motion.g>
-             {state === 'defeated' ? (
+             {(state === 'defeated' || state === 'crawl') && type === 'ani' ? (
                // Severed legs look
                <path d="M-10,-10 L10,-10 L10,-40 L-10,-40 Z" fill="#111" />
              ) : (
@@ -279,14 +291,14 @@ const Character = ({
           {/* TORSO */}
           <motion.path 
             d="M-15,-45 L15,-45 L20,-90 L-20,-90 Z" 
-            fill={type === 'obi' ? "#3d342b" : "#080808"} // Obi uses brown robes
+            fill={isBurned ? "#1a0505" : (type === 'obi' ? "#3d342b" : "#080808")} // Burnt torso
             animate={{ rotate: currentVariant.torsoRot || 0 }}
           />
 
           {/* HEAD */}
           <motion.circle 
             cx="0" cy="-95" r="11" 
-            fill={type === 'obi' ? "#ffdbac" : "#ffdbac"} 
+            fill={isBurned ? "#2a0a0a" : (type === 'obi' ? "#ffdbac" : "#ffdbac")} // Burnt skin
           />
           {/* Hair */}
           <motion.path
@@ -294,7 +306,7 @@ const Character = ({
               ? "M-12,-95 Q0,-115 12,-95 Q12,-85 8,-85 L-8,-85 Q-12,-85 -12,-95" // Obi beardy look
               : "M-12,-95 Q0,-112 12,-95 Q14,-85 10,-80 L-8,-85" // Anakin longer hair
             }
-            fill={type === 'obi' ? "#6b4e3d" : "#2a1d15"}
+            fill={isBurned ? "#000" : (type === 'obi' ? "#6b4e3d" : "#2a1d15")} // Singed hair
           />
 
           {/* ARMS & SABER SYSTEM */}
@@ -307,7 +319,7 @@ const Character = ({
             transition={rapidConfig}
           >
             {/* Arm Segment */}
-            <rect x="-4" y="-5" width="8" height="25" fill={type === 'obi' ? "#3d342b" : "#080808"} rx="4" />
+            <rect x="-4" y="-5" width="8" height="25" fill={isBurned ? "#1a0505" : (type === 'obi' ? "#3d342b" : "#080808")} rx="4" />
             
             {/* Forearm/Hand & Hilt Container */}
             <motion.g
@@ -315,18 +327,34 @@ const Character = ({
                animate={{ rotate: currentVariant.saberRot }}
                transition={rapidConfig}
             >
-               {/* Hilt */}
-               <rect x="-3" y="0" width="6" height="18" fill="#888" /> 
+               {/* Hilt - Hide if crawling/defeated (Anakin lost it) */}
+               <rect x="-3" y="0" width="6" height="18" fill="#888" className={(state === 'defeated' || state === 'crawl') && type === 'ani' ? 'opacity-0' : 'opacity-100'} /> 
                
                {/* BLADE */}
                <motion.rect 
                   x="-4" y="-120" width="8" height="120" 
                   fill={color} 
-                  className={`${glowClass} ${state === 'defeated' ? 'opacity-0' : 'opacity-100'}`}
+                  className={`${glowClass} ${(state === 'defeated' || state === 'crawl') && type === 'ani' ? 'opacity-0' : 'opacity-100'}`}
                   rx="4"
                />
             </motion.g>
           </motion.g>
+          
+          {/* Smoke Particles for Burned State */}
+          {isBurned && (
+             <motion.g>
+               {[...Array(3)].map((_, i) => (
+                 <motion.circle 
+                   key={i}
+                   r={4 + i}
+                   fill="#333"
+                   initial={{ opacity: 0, y: -40, x: 0 }}
+                   animate={{ opacity: [0, 0.8, 0], y: -100, x: Math.random() * 20 - 10 }}
+                   transition={{ repeat: Infinity, duration: 2, delay: i * 0.5 }}
+                 />
+               ))}
+             </motion.g>
+          )}
         </motion.g>
       </motion.g>
     </motion.g>
@@ -372,8 +400,8 @@ export default function MustafarScene() {
   const [obi, setObi] = useState<{pos: Position, state: AnimationState, speaking: boolean}>({ 
     pos: { x: 800, y: 400, facing: -1 }, state: 'idle', speaking: false 
   });
-  const [ani, setAni] = useState<{pos: Position, state: AnimationState, speaking: boolean}>({ 
-    pos: { x: 400, y: 400, facing: 1 }, state: 'idle', speaking: false 
+  const [ani, setAni] = useState<{pos: Position, state: AnimationState, speaking: boolean, isBurned?: boolean}>({ 
+    pos: { x: 400, y: 400, facing: 1 }, state: 'idle', speaking: false, isBurned: false 
   });
   const [clashes, setClashes] = useState<{id: number, x: number, y: number}[]>([]);
   const [dialogue, setDialogue] = useState<{text: string, character: string} | null>(null);
@@ -395,8 +423,9 @@ export default function MustafarScene() {
     
     const script = async () => {
       // --- SCENE 1: THE CONFRONTATION ---
-      setViewBoxX(200); // Center initially
-      setZoom(0.9);
+      // WIDER COMPOSITION INITIALLY
+      setViewBoxX(100); 
+      setZoom(0.75); // Pull back for grandeur
       
       setDialogue({ character: 'Anakin', text: "You turned her against me!" });
       setAni(p => ({ ...p, state: 'talking', pos: { ...p.pos, x: 450 } }));
@@ -422,27 +451,44 @@ export default function MustafarScene() {
       setAni(p => ({ ...p, state: 'ready' }));
       
       // Camera Zooms in for combat
-      setZoom(1.2);
-      setViewBoxX(300);
+      setZoom(1.1);
+      setViewBoxX(250);
       await wait(500);
 
-      // --- SCENE 2: INTENSE COMBAT ---
-      // Ani Attacks High, Obi Blocks High
-      setAni(p => ({ ...p, state: 'attack_high', pos: { ...p.pos, x: 580 } }));
-      setObi(p => ({ ...p, state: 'block_high', pos: { ...p.pos, x: 620 } }));
-      await wait(200); // Hold for impact
-      triggerClash(600, 320);
+      // --- SCENE 2: INTENSE COMBAT EXTENDED ---
+      
+      // 1. Initial Clash
+      setAni(p => ({ ...p, state: 'attack_high', pos: { ...p.pos, x: 550 } }));
+      setObi(p => ({ ...p, state: 'block_high', pos: { ...p.pos, x: 600 } }));
+      await wait(200); 
+      triggerClash(580, 320);
       await wait(200);
 
-      // Reset & Strike Low
-      setAni(p => ({ ...p, state: 'attack_low', pos: { ...p.pos, x: 600 } }));
-      setObi(p => ({ ...p, state: 'block_low', pos: { ...p.pos, x: 640 } }));
+      // 2. Low Sweep
+      setAni(p => ({ ...p, state: 'attack_low', pos: { ...p.pos, x: 570 } }));
+      setObi(p => ({ ...p, state: 'block_low', pos: { ...p.pos, x: 610 } }));
       await wait(200);
-      triggerClash(620, 420);
+      triggerClash(590, 420);
       await wait(200);
+      
+      // 3. Force Push Exchange
+      setAni(p => ({ ...p, state: 'force_push', pos: { ...p.pos, x: 540 } }));
+      setObi(p => ({ ...p, state: 'force_push', pos: { ...p.pos, x: 640 } }));
+      await wait(400);
+      
+      // 4. Rapid Clashes
+      setAni(p => ({ ...p, state: 'attack_high', pos: { ...p.pos, x: 560 } }));
+      setObi(p => ({ ...p, state: 'block_high', pos: { ...p.pos, x: 600 } }));
+      await wait(150);
+      triggerClash(580, 340);
+      
+      setAni(p => ({ ...p, state: 'attack_low', pos: { ...p.pos, x: 560 } }));
+      setObi(p => ({ ...p, state: 'block_low', pos: { ...p.pos, x: 600 } }));
+      await wait(150);
+      triggerClash(580, 400);
 
       // Push apart
-      setAni(p => ({ ...p, state: 'idle', pos: { ...p.pos, x: 550 } }));
+      setAni(p => ({ ...p, state: 'idle', pos: { ...p.pos, x: 520 } }));
       setObi(p => ({ ...p, state: 'idle', pos: { ...p.pos, x: 690 } }));
       await wait(500);
 
@@ -532,16 +578,27 @@ export default function MustafarScene() {
       setObi(p => ({ ...p, state: 'attack_low' })); // The slice
       await wait(100);
 
-      // The Fall
+      // The Fall & Burn
       setViewBoxY(100); // Camera follows fall
       setAni(p => ({ ...p, state: 'defeated', pos: { ...p.pos, x: 850, y: 450 } })); // Slide down bank
       setObi(p => ({ ...p, state: 'ready' }));
       await wait(1000);
+      
+      // Burn Transition
+      setAni(p => ({ ...p, isBurned: true })); // Trigger burn visuals
+      await wait(1000);
 
-      // --- SCENE 6: THE AFTERMATH ---
+      // --- SCENE 6: THE CRAWL & AFTERMATH ---
+      
+      // Crawl Start
+      setAni(p => ({ ...p, state: 'crawl', pos: { ...p.pos, x: 860, y: 460 } }));
+      
       setDialogue({ character: 'Obi-Wan', text: "You were the chosen one!" });
       setObi(p => ({ ...p, state: 'talking' }));
       await wait(2500);
+      
+      // Crawl Move
+      setAni(p => ({ ...p, pos: { ...p.pos, x: 840 } }));
       
       setDialogue({ character: 'Obi-Wan', text: "It was said that you would destroy the Sith, not join them!" });
       await wait(3500);
@@ -552,6 +609,9 @@ export default function MustafarScene() {
       setDialogue({ character: 'Anakin', text: "I HATE YOU!" });
       setObi(p => ({ ...p, state: 'idle' }));
       await wait(2000);
+
+      // Crawl further
+      setAni(p => ({ ...p, pos: { ...p.pos, x: 820 } }));
 
       setDialogue({ character: 'Obi-Wan', text: "You were my brother, Anakin. I loved you." });
       await wait(4000);
@@ -633,7 +693,7 @@ export default function MustafarScene() {
 
         {/* Characters */}
         <Character type="obi" state={obi.state} position={obi.pos} isSpeaking={obi.speaking} />
-        <Character type="ani" state={ani.state} position={ani.pos} isSpeaking={ani.speaking} />
+        <Character type="ani" state={ani.state} position={ani.pos} isSpeaking={ani.speaking} isBurned={ani.isBurned} />
 
         {/* VFX */}
         {clashes.map(c => (

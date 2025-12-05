@@ -128,7 +128,10 @@ const Character = ({
       armRot: -90,
       saberRot: -180, // Blade behind back
       torsoRot: position.facing * 10,
-      transition: { y: { repeat: Infinity, duration: 0.3 } }
+      transition: { 
+        y: { repeat: Infinity, duration: 0.3, ease: "linear", type: "tween" },
+        default: springConfig
+      }
     },
     jump: { 
       y: -150, // Increased height for more drama
@@ -207,7 +210,9 @@ const Character = ({
       armRot: type === 'obi' ? -40 : -50,
       saberRot: type === 'obi' ? -85 : -70,
       torsoRot: 0,
-      transition: { repeat: Infinity, duration: 2 }
+      transition: { 
+        default: { repeat: Infinity, duration: 2, type: "tween", ease: "easeInOut" } 
+      }
     },
     defeated: {
       y: 40,
@@ -223,7 +228,9 @@ const Character = ({
       armRot: [130, 170, 130], // Dragging motion
       saberRot: 180, // No saber visible really
       torsoRot: 10,
-      transition: { repeat: Infinity, duration: 1.5, ease: "easeInOut" }
+      transition: { 
+        default: { repeat: Infinity, duration: 1.5, ease: "easeInOut", type: "tween" } 
+      }
     },
     force_push: {
       y: 0,
@@ -257,7 +264,11 @@ const Character = ({
             rotate: currentVariant.rotate,
             opacity: state === 'defeated' ? 1 : 1
           }}
-          transition={state === 'attack_high' ? rapidConfig : springConfig}
+          transition={
+            ['run', 'jump', 'fall', 'talking', 'crawl'].includes(state)
+              ? undefined 
+              : (state === 'attack_high' ? rapidConfig : springConfig)
+          }
         >
           {/* CAPE / ROBES (Simulated cloth) */}
           <motion.path

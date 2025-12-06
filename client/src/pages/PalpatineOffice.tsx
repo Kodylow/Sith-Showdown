@@ -42,6 +42,18 @@ const DialogueBox = ({ text, character }: { text: string, character: string }) =
   </motion.div>
 );
 
+const ClashFlash = ({ x, y }: { x: number, y: number }) => (
+  <motion.g
+    initial={{ opacity: 1, scale: 0.5 }}
+    animate={{ opacity: 0, scale: 2.5, rotate: Math.random() * 180 }}
+    transition={{ duration: 0.2 }}
+    className="pointer-events-none mix-blend-screen"
+  >
+    <circle cx={x} cy={y} r="40" fill="white" className="blur-xl" />
+    <path d={`M${x-60},${y} L${x+60},${y} M${x},${y-60} L${x},${y+60}`} stroke="white" strokeWidth="5" />
+  </motion.g>
+);
+
 const Lightning = ({ x1, y1, x2, y2, intensity = 1 }: { x1: number, y1: number, x2: number, y2: number, intensity?: number }) => {
   const points = [];
   const steps = 10;

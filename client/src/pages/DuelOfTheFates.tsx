@@ -371,68 +371,33 @@ export default function DuelOfTheFates() {
     let timer: NodeJS.Timeout;
     
     const script = async () => {
-      // --- SCENE 1: THE 2v1 BATTLE ---
-      await wait(1000);
+      // --- SCENE: QUI-GON VS MAUL (Direct Start) ---
       
-      // Engage
-      setQui(p => ({ ...p, state: 'run', pos: { ...p.pos, x: 500 } }));
-      setObi(p => ({ ...p, state: 'run', pos: { ...p.pos, x: 400 } }));
-      setMaul(p => ({ ...p, state: 'ready' }));
-      await wait(800);
-
-      // Clash 1: Qui vs Maul
-      setQui(p => ({ ...p, state: 'attack_high' }));
-      setMaul(p => ({ ...p, state: 'block_high' }));
-      triggerClash(540, 350);
-      await wait(300);
-
-      // Clash 2: Obi joins
-      setObi(p => ({ ...p, state: 'attack_low', pos: { ...p.pos, x: 520 } }));
-      setMaul(p => ({ ...p, state: 'block_low', pos: { ...p.pos, facing: -1 } }));
-      triggerClash(540, 420);
-      await wait(300);
-
-      // Maul Spin Attack (Hits both)
-      setMaul(p => ({ ...p, state: 'spin' }));
-      setQui(p => ({ ...p, state: 'block_high', pos: { ...p.pos, x: 480 } })); // Pushed back
-      setObi(p => ({ ...p, state: 'block_high', pos: { ...p.pos, x: 380 } })); // Pushed back
-      await wait(200);
-      triggerClash(500, 380);
-      await wait(400);
-
-      // Maul Kick Obi-Wan
-      setMaul(p => ({ ...p, state: 'attack_high', pos: { ...p.pos, x: 450 } }));
-      setObi(p => ({ ...p, state: 'fall', pos: { ...p.pos, x: 200, y: 450 } })); // Knocked down back
-      await wait(500);
-      setObi(p => ({ ...p, state: 'idle', pos: { ...p.pos, y: 400 } })); // Get up slow
-
-      // --- SCENE 2: THE GATES ---
-      setGatesActive(true); // SEPARATION
+      // Setup positions immediately - skip the long intro
+      setQui(p => ({ ...p, state: 'ready', pos: { ...p.pos, x: 680 } }));
+      setMaul(p => ({ ...p, state: 'ready', pos: { ...p.pos, x: 760, facing: -1 } }));
+      setObi(p => ({ ...p, state: 'ready', pos: { ...p.pos, x: 400 } })); // Obi watching from behind (trapped)
+      setGatesActive(true); // Gates active behind Qui-Gon, separating Obi-Wan
       
-      // Positions for separation
-      setMaul(p => ({ ...p, state: 'pace', pos: { ...p.pos, x: 750, facing: -1 } }));
-      setQui(p => ({ ...p, state: 'meditate', pos: { ...p.pos, x: 600 } }));
-      setObi(p => ({ ...p, state: 'ready', pos: { ...p.pos, x: 400 } })); // Anxious
-      
-      // Camera moves to focus on Qui-Gon/Maul
+      // Camera focus
       setViewBoxX(300);
       setZoom(1);
       
-      await wait(4000); // Tension build
+      await wait(1000);
 
-      // Gates Open
-      setGatesActive(false);
-      setQui(p => ({ ...p, state: 'ready' })); // Stand up
-      await wait(500);
+      // Intense Exchange
+      setQui(p => ({ ...p, state: 'attack_high' }));
+      setMaul(p => ({ ...p, state: 'block_high' }));
+      triggerClash(720, 350);
+      await wait(300);
 
-      // --- SCENE 3: QUI-GON VS MAUL ---
-      setQui(p => ({ ...p, state: 'attack_high', pos: { ...p.pos, x: 700 } }));
-      setMaul(p => ({ ...p, state: 'block_high', pos: { ...p.pos, x: 780 } }));
-      triggerClash(740, 350);
-      await wait(400);
+      setQui(p => ({ ...p, state: 'attack_low' }));
+      setMaul(p => ({ ...p, state: 'block_low' }));
+      triggerClash(720, 400);
+      await wait(300);
 
       // Maul Stun Punch
-      setMaul(p => ({ ...p, state: 'attack_low', pos: { ...p.pos, x: 760 } }));
+      setMaul(p => ({ ...p, state: 'attack_low', pos: { ...p.pos, x: 740 } }));
       setQui(p => ({ ...p, state: 'stunned' }));
       await wait(300);
 
@@ -440,6 +405,9 @@ export default function DuelOfTheFates() {
       setMaul(p => ({ ...p, state: 'attack_high' }));
       setQui(p => ({ ...p, state: 'stabbed' }));
       await wait(1000);
+
+      // Gates Open immediately after death for dramatic effect
+      setGatesActive(false);
 
       // Obi-Wan Screams
       setDialogue({ character: "Obi-Wan", text: "NOOOOOOO!" });
@@ -450,22 +418,21 @@ export default function DuelOfTheFates() {
       // Qui falls
       setQui(p => ({ ...p, state: 'stabbed', pos: { ...p.pos, y: 450 } }));
 
-      // --- SCENE 4: OBI-WAN VS MAUL (RAGE) ---
+      // --- SCENE: OBI-WAN VS MAUL (RAGE) ---
       setMaul(p => ({ ...p, state: 'ready', pos: { ...p.pos, facing: -1 } }));
       
       // Furious Clashes
-      for(let i=0; i<4; i++) {
+      for(let i=0; i<6; i++) { // More intense clashes
          setObi(p => ({ ...p, state: i%2===0 ? 'attack_high' : 'attack_low', pos: { ...p.pos, x: 740 } }));
          setMaul(p => ({ ...p, state: i%2===0 ? 'block_high' : 'block_low' }));
          triggerClash(760, 380);
-         await wait(200);
+         await wait(150); // Faster
       }
 
       // Obi Cut Maul's Saber
       setObi(p => ({ ...p, state: 'attack_high' }));
       triggerClash(760, 380); // Spark
       await wait(200);
-      // Maul loses half saber (visual handled by type/state potentially, but for now just push back)
       
       // Maul Force Push
       setMaul(p => ({ ...p, state: 'force_push' }));
@@ -476,11 +443,11 @@ export default function DuelOfTheFates() {
       setObi(p => ({ ...p, state: 'hanging', pos: { ...p.pos, x: 650 } }));
       setMaul(p => ({ ...p, state: 'idle', pos: { ...p.pos, x: 680 } })); // Gloating
       triggerClash(680, 550); // Sparks falling
-      await wait(3000);
+      await wait(2000); // Shortened wait
 
       // THE FORCE PULL
       setObi(p => ({ ...p, state: 'force_pull' })); // Reaching up
-      await wait(1000);
+      await wait(800);
 
       // THE JUMP / FLIP
       setObi(p => ({ ...p, state: 'flip_over', pos: { ...p.pos, x: 750, y: 200 } })); // Force Jump over Maul
@@ -498,19 +465,19 @@ export default function DuelOfTheFates() {
       setMaul(p => ({ ...p, state: 'defeated_maul', pos: { ...p.pos, y: 800 } })); // Falling down pit
       await wait(1500);
 
-      // --- SCENE 5: FAREWELL ---
+      // --- SCENE: FAREWELL ---
       setObi(p => ({ ...p, state: 'run', pos: { ...p.pos, x: 620 } }));
       await wait(500);
       setObi(p => ({ ...p, state: 'meditate', pos: { ...p.pos, y: 440 } })); // Kneel by Qui-Gon
 
       setDialogue({ character: "Qui-Gon", text: "Obi-Wan... promise me you will train the boy." });
-      await wait(4000);
-      
-      setDialogue({ character: "Obi-Wan", text: "Yes, Master." });
       await wait(3000);
       
-      setDialogue({ character: "Qui-Gon", text: "He is the Chosen One... he will bring balance..." });
-      await wait(4000);
+      setDialogue({ character: "Obi-Wan", text: "Yes, Master." });
+      await wait(2000);
+      
+      setDialogue({ character: "Qui-Gon", text: "He is the Chosen One..." });
+      await wait(3000);
       
       setDialogue(null);
     };

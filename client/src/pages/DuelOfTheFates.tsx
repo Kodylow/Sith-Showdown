@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Link } from "wouter";
 
@@ -359,52 +359,65 @@ export default function DuelOfTheFates() {
   const [viewBoxX, setViewBoxX] = useState(0);
   const [zoom, setZoom] = useState(0.8);
 
+  // Refs for async safety
+  const isMounted = useRef(true);
+
   const triggerClash = (x: number, y: number) => {
+    if (!isMounted.current) return;
     const id = Date.now();
     setClashes(prev => [...prev, { id, x, y }]);
-    setTimeout(() => setClashes(prev => prev.filter(c => c.id !== id)), 300);
+    setTimeout(() => {
+      if (isMounted.current) setClashes(prev => prev.filter(c => c.id !== id));
+    }, 300);
   };
 
   const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
   useEffect(() => {
-    let timer: NodeJS.Timeout;
+    isMounted.current = true;
     
     const script = async () => {
       // --- SCENE: QUI-GON VS MAUL (Direct Start) ---
       
       // Setup positions immediately - skip the long intro
-      setQui(p => ({ ...p, state: 'ready', pos: { ...p.pos, x: 680 } }));
-      setMaul(p => ({ ...p, state: 'ready', pos: { ...p.pos, x: 760, facing: -1 } }));
-      setObi(p => ({ ...p, state: 'ready', pos: { ...p.pos, x: 400 } })); // Obi watching from behind (trapped)
-      setGatesActive(true); // Gates active behind Qui-Gon, separating Obi-Wan
-      
-      // Camera focus
-      setViewBoxX(300);
-      setZoom(1);
+      if(isMounted.current) {
+        setQui(p => ({ ...p, state: 'ready', pos: { ...p.pos, x: 680 } }));
+        setMaul(p => ({ ...p, state: 'ready', pos: { ...p.pos, x: 760, facing: -1 } }));
+        setObi(p => ({ ...p, state: 'ready', pos: { ...p.pos, x: 400 } })); // Obi watching from behind (trapped)
+        setGatesActive(true); // Gates active behind Qui-Gon, separating Obi-Wan
+        
+        // Camera focus
+        setViewBoxX(300);
+        setZoom(1);
+      }
       
       await wait(1000);
+      if(!isMounted.current) return;
 
       // Intense Exchange
       setQui(p => ({ ...p, state: 'attack_high' }));
       setMaul(p => ({ ...p, state: 'block_high' }));
       triggerClash(720, 350);
       await wait(300);
+      if(!isMounted.current) return;
 
       setQui(p => ({ ...p, state: 'attack_low' }));
       setMaul(p => ({ ...p, state: 'block_low' }));
       triggerClash(720, 400);
       await wait(300);
+      if(!isMounted.current) return;
 
       // Maul Stun Punch
       setMaul(p => ({ ...p, state: 'attack_low', pos: { ...p.pos, x: 740 } }));
       setQui(p => ({ ...p, state: 'stunned' }));
       await wait(300);
+      if(!isMounted.current) return;
 
       // THE STAB
       setMaul(p => ({ ...p, state: 'attack_high' }));
       setQui(p => ({ ...p, state: 'stabbed' }));
       await wait(1000);
+      if(!isMounted.current) return;
 
       // Gates Open immediately after death for dramatic effect
       setGatesActive(false);
@@ -413,6 +426,7 @@ export default function DuelOfTheFates() {
       setDialogue({ character: "Obi-Wan", text: "NOOOOOOO!" });
       setObi(p => ({ ...p, state: 'run', pos: { ...p.pos, x: 700 } })); // Run in
       await wait(1000);
+      if(!isMounted.current) return;
       setDialogue(null);
 
       // Qui falls
@@ -423,6 +437,7 @@ export default function DuelOfTheFates() {
       
       // Furious Clashes
       for(let i=0; i<6; i++) { // More intense clashes
+         if(!isMounted.current) return;
          setObi(p => ({ ...p, state: i%2===0 ? 'attack_high' : 'attack_low', pos: { ...p.pos, x: 740 } }));
          setMaul(p => ({ ...p, state: i%2===0 ? 'block_high' : 'block_low' }));
          triggerClash(760, 380);
@@ -430,60 +445,73 @@ export default function DuelOfTheFates() {
       }
 
       // Obi Cut Maul's Saber
+      if(!isMounted.current) return;
       setObi(p => ({ ...p, state: 'attack_high' }));
       triggerClash(760, 380); // Spark
       await wait(200);
+      if(!isMounted.current) return;
       
       // Maul Force Push
       setMaul(p => ({ ...p, state: 'force_push' }));
       setObi(p => ({ ...p, state: 'fall', pos: { ...p.pos, x: 700, y: 550 } })); // Into pit
       await wait(500);
+      if(!isMounted.current) return;
       
       // Obi Hanging
       setObi(p => ({ ...p, state: 'hanging', pos: { ...p.pos, x: 650 } }));
       setMaul(p => ({ ...p, state: 'idle', pos: { ...p.pos, x: 680 } })); // Gloating
       triggerClash(680, 550); // Sparks falling
       await wait(2000); // Shortened wait
+      if(!isMounted.current) return;
 
       // THE FORCE PULL
       setObi(p => ({ ...p, state: 'force_pull' })); // Reaching up
       await wait(800);
+      if(!isMounted.current) return;
 
       // THE JUMP / FLIP
       setObi(p => ({ ...p, state: 'flip_over', pos: { ...p.pos, x: 750, y: 200 } })); // Force Jump over Maul
       await wait(700);
+      if(!isMounted.current) return;
       
       // Land and Slice
       setObi(p => ({ ...p, state: 'attack_high', pos: { ...p.pos, y: 400, facing: -1 } })); // Landed behind
       setMaul(p => ({ ...p, state: 'ready', pos: { ...p.pos, facing: 1 } })); // Turns around confused
       await wait(200);
+      if(!isMounted.current) return;
       
       triggerClash(720, 380);
       await wait(100);
+      if(!isMounted.current) return;
       
       // Maul Falls (Bisected)
       setMaul(p => ({ ...p, state: 'defeated_maul', pos: { ...p.pos, y: 800 } })); // Falling down pit
       await wait(1500);
+      if(!isMounted.current) return;
 
       // --- SCENE: FAREWELL ---
       setObi(p => ({ ...p, state: 'run', pos: { ...p.pos, x: 620 } }));
       await wait(500);
+      if(!isMounted.current) return;
       setObi(p => ({ ...p, state: 'meditate', pos: { ...p.pos, y: 440 } })); // Kneel by Qui-Gon
 
       setDialogue({ character: "Qui-Gon", text: "Obi-Wan... promise me you will train the boy." });
       await wait(3000);
+      if(!isMounted.current) return;
       
       setDialogue({ character: "Obi-Wan", text: "Yes, Master." });
       await wait(2000);
+      if(!isMounted.current) return;
       
       setDialogue({ character: "Qui-Gon", text: "He is the Chosen One..." });
       await wait(3000);
+      if(!isMounted.current) return;
       
       setDialogue(null);
     };
 
     script();
-    return () => clearTimeout(timer);
+    return () => { isMounted.current = false; };
   }, []);
 
   return (

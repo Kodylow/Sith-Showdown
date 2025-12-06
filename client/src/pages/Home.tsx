@@ -69,6 +69,14 @@ export default function Home() {
           link="/mustafar"
           delay={0.4}
         />
+
+        <DuelCard 
+          title="BOONTA EVE CLASSIC" 
+          subtitle="Tatooine • 32 BBY" 
+          color="from-yellow-600 to-orange-800"
+          link="/podracing"
+          delay={0.5}
+        />
       </div>
 
       <motion.div 

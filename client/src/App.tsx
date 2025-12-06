@@ -7,6 +7,7 @@ import NotFound from "@/pages/not-found";
 import MustafarScene from "@/pages/Mustafar";
 import DuelOfTheFates from "@/pages/DuelOfTheFates";
 import InvisibleHand from "@/pages/InvisibleHand";
+import PodRacing from "@/pages/PodRacing";
 import Home from "@/pages/Home";
 
 function Router() {
@@ -16,6 +17,7 @@ function Router() {
       <Route path="/mustafar" component={MustafarScene} />
       <Route path="/naboo" component={DuelOfTheFates} />
       <Route path="/dooku" component={InvisibleHand} />
+      <Route path="/podracing" component={PodRacing} />
       <Route component={NotFound} />
     </Switch>
   );

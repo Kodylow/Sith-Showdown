@@ -128,7 +128,7 @@ const AnakinPod = () => (
     <circle cx="35" cy="25" r="12" fill="#fff" opacity="0.6" className="blur-sm" />
 
     {/* Binder */}
-    <EnergyBinder x1="80" y1="-25" x2="80" y2="25" color="#ec4899" />
+    <EnergyBinder x1={80} y1={-25} x2={80} y2={25} color="#ec4899" />
     
     {/* Cables */}
     <path d="M30,-25 L-100,0 M30,25 L-100,0" stroke="#333" strokeWidth="2" fill="none" />
@@ -153,7 +153,7 @@ const SebulbaPod = () => (
     <circle cx="50" cy="40" r="15" fill="#fef3c7" opacity="0.8" className="blur-md" />
 
     {/* Binder */}
-    <EnergyBinder x1="100" y1="-35" x2="100" y2="35" color="#a855f7" />
+    <EnergyBinder x1={100} y1={-35} x2={100} y2={35} color="#a855f7" />
 
     {/* Cables */}
     <path d="M50,-40 L-90,0 M50,40 L-90,0" stroke="#444" strokeWidth="3" fill="none" />
@@ -173,7 +173,7 @@ const MarsGuoPod = () => (
     <path d="M20,-50 L150,-50 L140,-20 L30,-20 Z" fill="#15803d" stroke="#14532d" strokeWidth="2" />
     <path d="M20,50 L150,50 L140,20 L30,20 Z" fill="#15803d" stroke="#14532d" strokeWidth="2" />
     
-    <EnergyBinder x1="90" y1="-35" x2="90" y2="35" color="#22c55e" />
+    <EnergyBinder x1={90} y1={-35} x2={90} y2={35} color="#22c55e" />
     
     <path d="M30,-35 L-100,0 M30,35 L-100,0" stroke="#555" strokeWidth="2" fill="none" />
     
@@ -190,7 +190,7 @@ const RattsTyerellPod = () => (
     <rect x="30" y="-45" width="100" height="25" rx="12" fill="#2563eb" stroke="#1e3a8a" />
     <rect x="30" y="20" width="100" height="25" rx="12" fill="#2563eb" stroke="#1e3a8a" />
     
-    <EnergyBinder x1="80" y1="-32" x2="80" y2="32" color="#ef4444" />
+    <EnergyBinder x1={80} y1={-32} x2={80} y2={32} color="#ef4444" />
     
     <path d="M40,-32 L-80,0 M40,32 L-80,0" stroke="#333" strokeWidth="2" fill="none" />
     

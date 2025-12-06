@@ -331,7 +331,7 @@ export default function PalpatineOffice() {
             className="w-full h-full max-w-[1920px]" 
             viewBox="0 0 1200 800"
             animate={{ x: [0, -cameraShake, cameraShake, 0], y: [0, cameraShake, -cameraShake, 0] }}
-            transition={{ duration: 0.1, repeat: cameraShake ? Infinity : 0 }}
+            transition={{ type: "tween", duration: 0.1, repeat: cameraShake ? Infinity : 0 }}
         >
             <defs>
                 <linearGradient id="coruscantSky" x1="0" y1="0" x2="0" y2="1">
@@ -379,7 +379,7 @@ export default function PalpatineOffice() {
             
             {clashes.map(c => <ClashFlash key={c.id} x={c.x} y={c.y} />)}
 
-        </svg>
+        </motion.svg>
     </div>
   );
 }

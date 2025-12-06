@@ -77,6 +77,14 @@ export default function Home() {
           link="/podracing"
           delay={0.5}
         />
+
+        <DuelCard 
+          title="GENERAL GRIEVOUS" 
+          subtitle="Utapau • 19 BBY" 
+          color="from-teal-600 to-gray-800"
+          link="/utapau"
+          delay={0.6}
+        />
       </div>
 
       <motion.div 

@@ -8,6 +8,7 @@ import MustafarScene from "@/pages/Mustafar";
 import DuelOfTheFates from "@/pages/DuelOfTheFates";
 import InvisibleHand from "@/pages/InvisibleHand";
 import PodRacing from "@/pages/PodRacing";
+import Utapau from "@/pages/Utapau";
 import Home from "@/pages/Home";
 
 function Router() {
@@ -18,6 +19,7 @@ function Router() {
       <Route path="/naboo" component={DuelOfTheFates} />
       <Route path="/dooku" component={InvisibleHand} />
       <Route path="/podracing" component={PodRacing} />
+      <Route path="/utapau" component={Utapau} />
       <Route component={NotFound} />
     </Switch>
   );

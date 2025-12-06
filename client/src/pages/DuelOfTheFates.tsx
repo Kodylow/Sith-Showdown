@@ -235,7 +235,7 @@ const Character = ({
             rotate: currentVariant.rotate,
             opacity: state === 'defeated_maul' ? 0 : 1
           }}
-          transition={state === 'attack_high' ? rapidConfig : (state === 'flip_over' ? { duration: 0.8 } : springConfig)}
+          transition={state === 'attack_high' ? rapidConfig : (state === 'flip_over' ? { duration: 0.8 } : (state === 'run' ? { duration: 0.3, ease: "linear" } : springConfig))}
         >
           {/* ROBES */}
           <motion.path

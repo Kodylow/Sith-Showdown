@@ -327,7 +327,11 @@ const Character = ({
               rotate: currentVariant.armRot,
               x: type === 'obi' ? 5 : -5 
             }}
-            transition={rapidConfig}
+            transition={
+               state === 'crawl' 
+                 ? { duration: 1.5, ease: "easeInOut", type: "tween", repeat: Infinity } 
+                 : rapidConfig
+            }
           >
             {/* Arm Segment */}
             <rect x="-4" y="-5" width="8" height="25" fill={isBurned ? "#1a0505" : (type === 'obi' ? "#3d342b" : "#080808")} rx="4" />

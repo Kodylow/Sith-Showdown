@@ -45,7 +45,7 @@ export default function Home() {
         <p className="text-white/40 uppercase tracking-[0.3em] text-xs md:text-sm">Select a historic duel to replay</p>
       </motion.div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl w-full z-10">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl w-full z-10">
         <DuelCard 
           title="DUEL OF THE FATES" 
           subtitle="Naboo Reactor Core • 32 BBY" 
@@ -54,6 +54,14 @@ export default function Home() {
           delay={0.2}
         />
         
+        <DuelCard 
+          title="INVISIBLE HAND" 
+          subtitle="Coruscant Orbit • 19 BBY" 
+          color="from-blue-600 to-red-900"
+          link="/dooku"
+          delay={0.3}
+        />
+
         <DuelCard 
           title="BATTLE OF HEROES" 
           subtitle="Mustafar System • 19 BBY" 
@@ -69,7 +77,7 @@ export default function Home() {
         animate={{ opacity: 1 }}
         transition={{ delay: 1, duration: 1 }}
       >
-        Interactive Animation System v1.0
+        Interactive Animation System v1.1
       </motion.div>
 
     </div>

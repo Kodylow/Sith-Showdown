@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import MustafarScene from "@/pages/Mustafar";
 import DuelOfTheFates from "@/pages/DuelOfTheFates";
+import InvisibleHand from "@/pages/InvisibleHand";
 import Home from "@/pages/Home";
 
 function Router() {
@@ -14,6 +15,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/mustafar" component={MustafarScene} />
       <Route path="/naboo" component={DuelOfTheFates} />
+      <Route path="/dooku" component={InvisibleHand} />
       <Route component={NotFound} />
     </Switch>
   );

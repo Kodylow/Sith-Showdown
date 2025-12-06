@@ -9,6 +9,7 @@ import DuelOfTheFates from "@/pages/DuelOfTheFates";
 import InvisibleHand from "@/pages/InvisibleHand";
 import PodRacing from "@/pages/PodRacing";
 import Utapau from "@/pages/Utapau";
+import PalpatineOffice from "@/pages/PalpatineOffice";
 import Home from "@/pages/Home";
 
 function Router() {
@@ -20,6 +21,7 @@ function Router() {
       <Route path="/dooku" component={InvisibleHand} />
       <Route path="/podracing" component={PodRacing} />
       <Route path="/utapau" component={Utapau} />
+      <Route path="/office" component={PalpatineOffice} />
       <Route component={NotFound} />
     </Switch>
   );

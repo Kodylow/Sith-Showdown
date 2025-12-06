@@ -85,6 +85,14 @@ export default function Home() {
           link="/utapau"
           delay={0.6}
         />
+
+        <DuelCard 
+          title="ARREST OF THE CHANCELLOR" 
+          subtitle="Coruscant • 19 BBY" 
+          color="from-purple-600 to-indigo-900"
+          link="/office"
+          delay={0.7}
+        />
       </div>
 
       <motion.div 

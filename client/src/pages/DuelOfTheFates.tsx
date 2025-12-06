@@ -72,8 +72,8 @@ const Character = ({
   const glowClass = type === 'maul' ? 'glow-red' : (type === 'qui' ? 'glow-green' : 'glow-blue');
   
   // Physics config
-  const springConfig = { type: "spring", stiffness: 120, damping: 15 };
-  const rapidConfig = { type: "spring", stiffness: 300, damping: 20 };
+  const springConfig = { type: "spring" as const, stiffness: 120, damping: 15 };
+  const rapidConfig = { type: "spring" as const, stiffness: 300, damping: 20 };
 
   // Procedural Animation Variants
   const variants = {
@@ -192,6 +192,13 @@ const Character = ({
       saberRot: -45,
       torsoRot: 0,
       transition: { default: { repeat: Infinity, duration: 2, type: "tween", ease: "easeInOut" } }
+    },
+    force_push: {
+      y: 0,
+      rotate: 0,
+      armRot: -90,
+      saberRot: -90,
+      torsoRot: 0
     }
   };
 
@@ -538,8 +545,8 @@ export default function DuelOfTheFates() {
            <rect x="650" y="0" width="10" height="800" fill="#222" />
            
            {/* The Laser Gates */}
-           <LaserGate x="445" active={gatesActive} />
-           <LaserGate x="645" active={gatesActive} />
+           <LaserGate x={445} active={gatesActive} />
+           <LaserGate x={645} active={gatesActive} />
         </g>
 
         {/* CHARACTERS */}

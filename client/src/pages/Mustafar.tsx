@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, useAnimation, AnimatePresence } from "framer-motion";
+import { Link } from "wouter";
 
 // --- TYPES & ASSETS ---
 
@@ -645,7 +646,13 @@ export default function MustafarScene() {
   return (
     <div className="w-full h-screen bg-background relative overflow-hidden flex items-center justify-center select-none font-cinzel">
       {/* Cinematic Letterbox */}
-      <div className="absolute top-0 left-0 w-full h-[12vh] bg-black z-50 border-b border-white/5" />
+      <div className="absolute top-0 left-0 w-full h-[12vh] bg-black z-50 border-b border-white/5 flex items-center px-8">
+        <Link href="/">
+           <button className="text-white/50 hover:text-white uppercase tracking-widest text-sm flex items-center gap-2 transition-colors">
+             <span className="text-lg">←</span> Back to Selection
+           </button>
+        </Link>
+      </div>
       <div className="absolute bottom-0 left-0 w-full h-[12vh] bg-black z-50 flex items-center justify-center border-t border-white/5">
          <button 
             onClick={() => window.location.reload()} 

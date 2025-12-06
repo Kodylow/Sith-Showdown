@@ -5,13 +5,15 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import MustafarScene from "@/pages/Mustafar";
+import DuelOfTheFates from "@/pages/DuelOfTheFates";
+import Home from "@/pages/Home";
 
 function Router() {
   return (
     <Switch>
-      {/* Add pages below */}
-      <Route path="/" component={MustafarScene} />
-      {/* Fallback to 404 */}
+      <Route path="/" component={Home} />
+      <Route path="/mustafar" component={MustafarScene} />
+      <Route path="/naboo" component={DuelOfTheFates} />
       <Route component={NotFound} />
     </Switch>
   );

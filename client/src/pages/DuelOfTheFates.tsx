@@ -17,6 +17,8 @@ type AnimationState =
   | 'block_low' 
   | 'spin' 
   | 'force_push'
+  | 'force_pull'
+  | 'flip_over'
   | 'meditate'
   | 'pace'
   | 'stunned'
@@ -100,6 +102,14 @@ const Character = ({
       torsoRot: 0,
       transition: { y: { type: "tween", ease: "circOut", duration: 0.6 } }
     },
+    flip_over: {
+      y: -300,
+      rotate: position.facing * -360, // Full flip
+      armRot: -180,
+      saberRot: 0,
+      torsoRot: 0,
+      transition: { duration: 0.8, ease: "easeInOut", type: "tween" }
+    },
     fall: { 
       y: 50, 
       rotate: 0,
@@ -176,7 +186,8 @@ const Character = ({
     defeated_maul: { // Falling into pit parts
        y: 200,
        rotate: 180,
-       opacity: 0
+       opacity: 0,
+       transition: { duration: 1.5, ease: "circIn" }
     },
     hanging: {
        y: 150, // Hanging on edge
@@ -194,10 +205,17 @@ const Character = ({
       transition: { default: { repeat: Infinity, duration: 2, type: "tween", ease: "easeInOut" } }
     },
     force_push: {
-      y: 0,
+      y: 0, 
       rotate: 0,
       armRot: -90,
       saberRot: -90,
+      torsoRot: 0
+    },
+    force_pull: {
+      y: 150, // Still hanging
+      rotate: 0,
+      armRot: -90, // Reaching up
+      saberRot: 0,
       torsoRot: 0
     }
   };
@@ -208,7 +226,7 @@ const Character = ({
     <motion.g
       initial={false}
       animate={{ x: position.x, y: position.y }}
-      transition={springConfig}
+      transition={state === 'flip_over' ? { duration: 0.8, ease: "easeInOut" } : springConfig}
     >
       <motion.g animate={{ scaleX: position.facing }} transition={{ duration: 0.2 }}>
         <motion.g
@@ -217,7 +235,7 @@ const Character = ({
             rotate: currentVariant.rotate,
             opacity: state === 'defeated_maul' ? 0 : 1
           }}
-          transition={state === 'attack_high' ? rapidConfig : springConfig}
+          transition={state === 'attack_high' ? rapidConfig : (state === 'flip_over' ? { duration: 0.8 } : springConfig)}
         >
           {/* ROBES */}
           <motion.path
@@ -259,7 +277,7 @@ const Character = ({
             <rect x="-4" y="-5" width="8" height="25" fill={type === 'maul' ? "#0a0a0a" : "#4e3b31"} rx="4" />
             
             <motion.g y="20" animate={{ rotate: currentVariant.saberRot }} transition={rapidConfig}>
-               {state !== 'hanging' && (
+               {state !== 'hanging' && state !== 'force_pull' && (
                  <>
                    {/* Hilt */}
                    <rect x="-3" y={type === 'maul' ? -20 : 0} width="6" height={type === 'maul' ? 40 : 18} fill="#silver" />
@@ -275,6 +293,19 @@ const Character = ({
                )}
             </motion.g>
           </motion.g>
+          
+          {/* Force Pull Saber Visual (Obi-Wan Only) */}
+          {state === 'force_pull' && type === 'obi_young' && (
+             <motion.g
+                initial={{ y: -500, opacity: 0 }}
+                animate={{ y: -100, opacity: 1, rotate: 360 }}
+                transition={{ duration: 0.5 }}
+             >
+                 <rect x="-3" y="0" width="6" height="18" fill="#silver" />
+                 <rect x="-4" y="-120" width="8" height="120" fill="var(--color-saber-green)" className="glow-green" rx="4" />
+             </motion.g>
+          )}
+
         </motion.g>
       </motion.g>
     </motion.g>
@@ -447,22 +478,25 @@ export default function DuelOfTheFates() {
       triggerClash(680, 550); // Sparks falling
       await wait(3000);
 
-      // THE JUMP
-      setObi(p => ({ ...p, state: 'jump', pos: { ...p.pos, x: 720, y: 200 } })); // Force Jump over Maul
-      await wait(600);
-      
-      setObi(p => ({ ...p, state: 'fall', pos: { ...p.pos, y: 400 } }));
-      setMaul(p => ({ ...p, state: 'ready', pos: { ...p.pos, facing: 1 } })); // Turns around confused
-      await wait(300);
-      
-      // THE SLICE
-      setObi(p => ({ ...p, state: 'attack_high', pos: { ...p.pos, x: 720, y: 400, facing: -1 } }));
-      triggerClash(700, 380);
-      await wait(200);
-
-      // Maul Falls
-      setMaul(p => ({ ...p, state: 'defeated_maul' }));
+      // THE FORCE PULL
+      setObi(p => ({ ...p, state: 'force_pull' })); // Reaching up
       await wait(1000);
+
+      // THE JUMP / FLIP
+      setObi(p => ({ ...p, state: 'flip_over', pos: { ...p.pos, x: 750, y: 200 } })); // Force Jump over Maul
+      await wait(700);
+      
+      // Land and Slice
+      setObi(p => ({ ...p, state: 'attack_high', pos: { ...p.pos, y: 400, facing: -1 } })); // Landed behind
+      setMaul(p => ({ ...p, state: 'ready', pos: { ...p.pos, facing: 1 } })); // Turns around confused
+      await wait(200);
+      
+      triggerClash(720, 380);
+      await wait(100);
+      
+      // Maul Falls (Bisected)
+      setMaul(p => ({ ...p, state: 'defeated_maul', pos: { ...p.pos, y: 800 } })); // Falling down pit
+      await wait(1500);
 
       // --- SCENE 5: FAREWELL ---
       setObi(p => ({ ...p, state: 'run', pos: { ...p.pos, x: 620 } }));
